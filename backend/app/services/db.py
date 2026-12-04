@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Optional, Protocol
+from urllib.parse import quote, unquote
 
 from pymongo import ASCENDING, DESCENDING, MongoClient
 
@@ -98,11 +100,33 @@ class InMemoryDatabaseStore:
 _cached_mongo_clients: dict[str, MongoClient] = {}
 
 
+def sanitize_mongo_uri(uri: str) -> str:
+    """Escapes username and password in a MongoDB URI per RFC 3986 if unescaped."""
+    trimmed = uri.strip()
+    match = re.match(r"^(mongodb(?:\+srv)?://)(.+)$", trimmed)
+    if not match:
+        return trimmed
+
+    scheme, rest = match.groups()
+    if "@" not in rest:
+        return trimmed
+
+    userinfo, host_and_path = rest.rsplit("@", 1)
+    if ":" in userinfo:
+        username, password = userinfo.split(":", 1)
+        safe_user = quote(unquote(username), safe="")
+        safe_pass = quote(unquote(password), safe="")
+        return f"{scheme}{safe_user}:{safe_pass}@{host_and_path}"
+
+    safe_user = quote(unquote(userinfo), safe="")
+    return f"{scheme}{safe_user}@{host_and_path}"
+
+
 class MongoDatabaseStore:
     """MongoDB Atlas DatabaseStore with connection caching for serverless/cloud deployments."""
 
     def __init__(self, uri: str, db_name: str = "shared_calendar") -> None:
-        self._uri = uri
+        self._uri = sanitize_mongo_uri(uri)
         self._db_name = db_name
         self._indexes_ready = False
 
