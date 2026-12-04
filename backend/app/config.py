@@ -56,16 +56,21 @@ class Settings:
 
 
 def load_settings() -> Settings:
+    backend_public_url = (
+        os.getenv("BACKEND_PUBLIC_URL", "").strip() or "http://localhost:4000"
+    ).rstrip("/")
+    google_redirect_uri = os.getenv("GOOGLE_REDIRECT_URI", "").strip()
+    if not google_redirect_uri and os.getenv("BACKEND_PUBLIC_URL", "").strip():
+        google_redirect_uri = f"{backend_public_url}/auth/google/callback"
+
     return Settings(
         port=int(os.getenv("PORT", "4000")),
         node_env=os.getenv("NODE_ENV", "development"),
-        frontend_url=os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/"),
-        backend_public_url=os.getenv("BACKEND_PUBLIC_URL", "http://localhost:4000").rstrip("/"),
-        google_client_id=os.getenv("GOOGLE_CLIENT_ID", ""),
-        google_client_secret=os.getenv("GOOGLE_CLIENT_SECRET", ""),
-        google_redirect_uri=os.getenv(
-            "GOOGLE_REDIRECT_URI", "http://localhost:4000/auth/google/callback"
-        ),
+        frontend_url=(os.getenv("FRONTEND_URL", "").strip() or "http://localhost:3000").rstrip("/"),
+        backend_public_url=backend_public_url,
+        google_client_id=os.getenv("GOOGLE_CLIENT_ID", "").strip(),
+        google_client_secret=os.getenv("GOOGLE_CLIENT_SECRET", "").strip(),
+        google_redirect_uri=google_redirect_uri,
         shared_calendar_id=os.getenv("SHARED_CALENDAR_ID", "primary"),
         default_timezone=os.getenv("DEFAULT_TIMEZONE", "Asia/Kolkata"),
         mongodb_uri=os.getenv("MONGODB_URI", ""),

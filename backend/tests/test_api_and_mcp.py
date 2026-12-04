@@ -41,6 +41,34 @@ def test_auth_required_for_mutations_and_mcp():
     assert mcp_res.status_code == 401
 
 
+def test_google_login_always_populates_redirect_uri(monkeypatch):
+    from dataclasses import replace
+    from app import config as cfg
+    from app.routers import auth as auth_router
+    from app.services import google_calendar as gcal_svc
+
+    patched = replace(
+        cfg.settings,
+        google_client_id="dummy-id",
+        google_client_secret="dummy-secret",
+        google_redirect_uri="",
+    )
+    monkeypatch.setattr(auth_router, "settings", patched)
+    monkeypatch.setattr(gcal_svc, "settings", patched)
+    client, _, _, _ = setup_test_client()
+
+    resp = client.get(
+        "/auth/google/login?redirect=https://sharedsync-calendar-mcp.vercel.app",
+        headers={"x-forwarded-proto": "https", "x-forwarded-host": "backend-sharedsync.vercel.app"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 307
+    assert (
+        "redirect_uri=https%3A%2F%2Fbackend-sharedsync.vercel.app%2Fauth%2Fgoogle%2Fcallback"
+        in resp.headers["location"]
+    )
+
+
 def test_cross_user_conflict_resolution_edit_and_delete():
     client, user_a_token, user_b_token, _ = setup_test_client()
 

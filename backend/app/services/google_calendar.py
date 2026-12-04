@@ -53,14 +53,20 @@ class CalendarProvider(Protocol):
 def create_oauth_flow(
     state: Optional[str] = None,
     code_verifier: Optional[str] = None,
+    redirect_uri: Optional[str] = None,
 ) -> Flow:
+    effective_redirect = (
+        redirect_uri
+        or settings.google_redirect_uri
+        or f"{settings.backend_public_url}/auth/google/callback"
+    )
     client_config = {
         "web": {
             "client_id": settings.google_client_id,
             "client_secret": settings.google_client_secret,
             "auth_uri": "https://accounts.google.com/o/oauth2/auth",
             "token_uri": "https://oauth2.googleapis.com/token",
-            "redirect_uris": [settings.google_redirect_uri],
+            "redirect_uris": [effective_redirect],
         }
     }
     flow = Flow.from_client_config(
@@ -70,12 +76,18 @@ def create_oauth_flow(
         code_verifier=code_verifier,
         autogenerate_code_verifier=False,
     )
-    flow.redirect_uri = settings.google_redirect_uri
+    flow.redirect_uri = effective_redirect
     return flow
 
 
-def build_google_auth_url(state: str, code_verifier: Optional[str] = None) -> str:
-    flow = create_oauth_flow(state=state, code_verifier=code_verifier)
+def build_google_auth_url(
+    state: str,
+    code_verifier: Optional[str] = None,
+    redirect_uri: Optional[str] = None,
+) -> str:
+    flow = create_oauth_flow(
+        state=state, code_verifier=code_verifier, redirect_uri=redirect_uri
+    )
     auth_url, _ = flow.authorization_url(
         access_type="offline",
         prompt="consent",

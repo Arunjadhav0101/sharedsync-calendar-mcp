@@ -36,8 +36,16 @@ def get_auth_config():
     }
 
 
+def _resolve_callback_uri(request: Request) -> str:
+    if settings.google_redirect_uri:
+        return settings.google_redirect_uri
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme or "https"
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    return f"{proto}://{host}/auth/google/callback"
+
+
 @router.get("/google/login")
-def google_login(redirect: str = Query(default="")):
+def google_login(request: Request, redirect: str = Query(default="")):
     if not settings.google_client_id or not settings.google_client_secret:
         return JSONResponse(
             status_code=500,
@@ -48,35 +56,45 @@ def google_login(redirect: str = Query(default="")):
         )
 
     redirect_after = redirect or settings.frontend_url
+    callback_uri = _resolve_callback_uri(request)
     now = datetime.now(timezone.utc)
     code_verifier = secrets.token_urlsafe(64)
     state = jwt.encode(
         {
             "redirectAfter": redirect_after,
             "cv": code_verifier,
+            "cb": callback_uri,
             "nonce": secrets.token_hex(8),
             "exp": int((now + timedelta(minutes=10)).timestamp()),
         },
         settings.jwt_secret,
         algorithm="HS256",
     )
-    return RedirectResponse(url=build_google_auth_url(state, code_verifier=code_verifier))
+    return RedirectResponse(
+        url=build_google_auth_url(
+            state, code_verifier=code_verifier, redirect_uri=callback_uri
+        )
+    )
 
 
 @router.get("/google/callback")
 def google_callback(
+    request: Request,
     code: str = Query(default=""),
     state: str = Query(default=""),
     db: DatabaseStore = Depends(get_db),
 ):
     redirect_after = settings.frontend_url
     code_verifier = None
+    callback_uri = _resolve_callback_uri(request)
     if state:
         try:
             decoded = jwt.decode(state, settings.jwt_secret, algorithms=["HS256"])
             if decoded.get("redirectAfter"):
                 redirect_after = decoded["redirectAfter"]
             code_verifier = decoded.get("cv")
+            if decoded.get("cb"):
+                callback_uri = decoded["cb"]
         except jwt.PyJWTError:
             return Response(
                 content="Invalid or expired OAuth state parameter.",
@@ -88,7 +106,11 @@ def google_callback(
         return RedirectResponse(url=f"{redirect_after}{sep}auth_error=missing_code")
 
     try:
-        flow = create_oauth_flow(state=state or None, code_verifier=code_verifier)
+        flow = create_oauth_flow(
+            state=state or None,
+            code_verifier=code_verifier,
+            redirect_uri=callback_uri,
+        )
         flow.fetch_token(code=code)
         creds = flow.credentials
 
