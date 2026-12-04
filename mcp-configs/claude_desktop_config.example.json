@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "shared-calendar": {
+      "command": "python",
+      "args": [
+        "-m",
+        "app.mcp.stdio"
+      ],
+      "cwd": "C:/Users/wwwja/Downloads/sre-local-service/backend",
+      "env": {
+        "BACKEND_API_URL": "http://localhost:4000/mcp",
+        "MCP_BEARER_TOKEN": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6ImFydW5qNTY4N0BnbWFpbC5jb20iLCJuYW1lIjoiQXJ1biBKYWRoYXYiLCJwaWN0dXJlIjoiaHR0cHM6Ly9saDMuZ29vZ2xldXNlcmNvbnRlbnQuY29tL2EvQUNnOG9jS3pKSlZqZHl6Tm1DVXlnYTlSUnBLaFp6bUZXSHQ5UDFVeGJTamExX2FFMGlqMG5hNnE9czk2LWMiLCJjb2xvciI6IiM3QzNBRUQiLCJhdXRoVHlwZSI6Im1jcCIsImlhdCI6MTc5NjM2NDMxNCwiZXhwIjoxNzk4OTU2MzE0fQ.Wgwf_SHZ9_vhFE-2f1un8TyDBc9ERIWn_Ac6Y0gaksg",
+        "DEFAULT_TIMEZONE": "Asia/Kolkata"
+      }
+    }
+  }
+}

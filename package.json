@@ -1,0 +1,15 @@
+{
+  "name": "sre-local-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-User Shared Google Calendar System with Real-Time Conflict Detection and AI Skill / MCP Integration (FastAPI + Next.js)",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev:backend": "uvicorn app.main:app --app-dir backend --reload --port 4000",
+    "dev:frontend": "npm --workspace=frontend run dev",
+    "build": "npm --workspace=frontend run build",
+    "test": "pytest backend/tests"
+  }
+}

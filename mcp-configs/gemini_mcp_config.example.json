@@ -1,0 +1,10 @@
+{
+  "name": "shared-calendar",
+  "description": "Multi-User Shared Google Calendar with Real-Time Conflict Detection and Alternative Slot Recommendations",
+  "transport": "streamable-http",
+  "url": "https://your-deployed-backend.example.com/mcp",
+  "headers": {
+    "Authorization": "Bearer PASTE_USER_SCOPED_MCP_BEARER_TOKEN_HERE"
+  },
+  "skillPath": ".agents/skills/shared-calendar-scheduler/SKILL.md"
+}
